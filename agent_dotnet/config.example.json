@@ -1,0 +1,11 @@
+{
+  "ServerUrl": "http://127.0.0.1:8000",
+  "ShopId": "SHOP_01",
+  "ShopName": "Shree Ganesh Xerox (Demo)",
+  "AgentToken": "pp_demo_token_shop01",
+  "PrintMode": "mock",
+  "SumatraPath": "C:\\Program Files\\PrintPilot\\SumatraPDF.exe",
+  "MockOutputDir": "C:\\ProgramData\\PrintPilot\\mock_printer_output",
+  "HeartbeatIntervalSeconds": 15,
+  "PollIntervalSeconds": 2
+}

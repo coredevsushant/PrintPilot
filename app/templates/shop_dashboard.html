@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrintPilot — Shop Counter PC Table</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 20px; }
+    .container { max-width: 1240px; margin: 0 auto; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 22px; }
+    .sub { font-size: 13px; color: #94a3b8; }
+    .wallet-bar { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .wallet-bar.low { border-color: #f59e0b; background: #451a03; }
+    .wallet-count { font-size: 20px; font-weight: 900; color: #38bdf8; }
+    .recharge-btn { background: #f59e0b; color: #1c1917; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 800; cursor: pointer; margin-left: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 14px; border: 1px solid #334155; }
+    .toggle-btn { margin-top: 8px; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer; font-size: 13px; width: 100%; }
+    .on { background: #10b981; color: #052e16; }
+    .off { background: #ef4444; color: #fff; }
+    .table-wrap { background: #1e293b; border-radius: 14px; border: 1px solid #334155; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { background: #0f172a; color: #94a3b8; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 12px 14px; border-bottom: 1px solid #334155; }
+    td { padding: 12px 14px; border-bottom: 1px solid #334155; font-size: 14px; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    .token-cell { font-size: 18px; font-weight: 900; color: #38bdf8; white-space: nowrap; }
+    .amt-cell { font-size: 16px; font-weight: 800; white-space: nowrap; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .st-STARTED { background: #334155; color: #e2e8f0; }
+    .st-RECEIVED_DOCS { background: #ddd6fe; color: #4c1d95; }
+    .st-WAITING_APPROVAL { background: #fef08a; color: #713f12; }
+    .st-PRINTING { background: #bae6fd; color: #0c4a6e; }
+    .st-COMPLETED { background: #bbf7d0; color: #14532d; }
+    .st-CANCELLED { background: #fecaca; color: #7f1d1d; }
+    .btn-approve { background: #22c55e; color: #052e16; border: none; border-radius: 8px; padding: 8px 13px; font-size: 13px; font-weight: 800; cursor: pointer; margin-right: 6px; }
+    .btn-download { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-right: 6px; }
+    .btn-cancel { background: #ef4444; color: #fff; border: none; border-radius: 8px; padding: 8px 11px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-reprint { background: #334155; color: #f8fafc; border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .job-item { font-size: 13px; color: #cbd5e1; margin-bottom: 3px; }
+    .file-link { color: #7dd3fc; text-decoration: underline; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1 id="shop-name">Shop Counter PC Dashboard</h1>
+        <div class="sub" id="heartbeat-info">Agent Heartbeat: checking...</div>
+      </div>
+      <a href="/" target="_blank" style="color:#38bdf8; font-weight:700; text-decoration:none;">+ Open Customer Simulator</a>
+    </div>
+
+    <div class="wallet-bar" id="wallet-bar">
+      <div>
+        <span class="sub">Prepaid Print Credits Remaining: </span>
+        <span class="wallet-count" id="credits-val">100</span>
+        <span class="sub" style="margin-left:8px;">(1 credit per approved order · Reprints are FREE)</span>
+      </div>
+      <div>
+        <button class="recharge-btn" onclick="recharge(500)">+500 Prints (₹299)</button>
+        <button class="recharge-btn" onclick="recharge(1000)">+1,000 Prints (₹599)</button>
+      </div>
+    </div>
+
+    <div class="grid" id="printers-grid"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th>Number</th>
+            <th>Name</th>
+            <th>Print Details</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody">
+          <tr><td colspan="7" class="sub" style="text-align:center; padding:24px;">Waiting for customers...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const shopId = window.location.pathname.split('/').pop();
+    const STATUS_LABELS = {
+      STARTED: 'Started',
+      RECEIVED_DOCS: 'Received Document',
+      WAITING_APPROVAL: 'Waiting Approval',
+      PRINTING: 'Printing',
+      COMPLETED: 'Completed',
+      CANCELLED: 'Cancelled'
+    };
+
+    let sessionFilesMap = {};
+
+    function downloadSingleFile(fileId, fileName, tokenCode) {
+      const a = document.createElement('a');
+      a.href = `/api/agent/files/${fileId}/download`;
+      const baseName = fileName.toLowerCase().endsWith('.pdf') ? fileName : `${fileName}.pdf`;
+      a.download = `Token_${tokenCode}_${baseName}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function downloadAllFiles(sessionId, tokenCode) {
+      const files = sessionFilesMap[sessionId] || [];
+      files.forEach((f, idx) => {
+        setTimeout(() => downloadSingleFile(f.file_id, f.original_name, tokenCode), idx * 300);
+      });
+    }
+
+    async function recharge(credits) {
+      await fetch(`/api/shops/${shopId}/recharge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credits })
+      });
+      loadDashboard();
+    }
+
+    async function loadDashboard() {
+      const res = await fetch(`/api/shops/${shopId}/dashboard`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const shop = data.shop;
+      document.getElementById('shop-name').textContent = `${shop.name} — Counter PC`;
+      document.getElementById('heartbeat-info').textContent = `Last Print Agent Ping: ${shop.last_heartbeat || 'Waiting for agent...'}`;
+      document.getElementById('credits-val').textContent = shop.credits_remaining;
+      document.getElementById('wallet-bar').classList.toggle('low', shop.credits_remaining <= 20);
+
+      const pg = document.getElementById('printers-grid');
+      pg.innerHTML = shop.printers.map(p => `
+        <div class="card">
+          <div style="font-weight:800; font-size:15px;">${p.display_name}</div>
+          <div class="sub" style="margin-top:3px;">${p.is_color ? 'Color' : 'B&W'} · ${p.supports_duplex ? 'Hardware Duplex' : 'Single-Side'} · ${p.paper_sizes.join(', ')}</div>
+          <button class="toggle-btn ${p.owner_enabled ? 'on' : 'off'}" onclick="togglePrinter('${p.printer_name}', ${!p.owner_enabled})">
+            ${p.owner_enabled ? 'ENABLED — Click to Pause' : 'PAUSED — Click to Enable'}
+          </button>
+        </div>
+      `).join('') + `
+        <div class="card">
+          <div style="font-weight:800; font-size:15px;">Front & Back (Duplex)</div>
+          <div class="sub" style="margin-top:3px;">Allow customers to pick back-to-back printing</div>
+          <button class="toggle-btn ${shop.allow_duplex ? 'on' : 'off'}" onclick="toggleDuplex(${!shop.allow_duplex})">
+            ${shop.allow_duplex ? 'FRONT & BACK ALLOWED' : 'FRONT & BACK DISABLED'}
+          </button>
+        </div>
+      `;
+
+      const tbody = document.getElementById('orders-tbody');
+      if (!data.orders.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="sub" style="text-align:center; padding:24px;">No customers yet. Use the Customer Simulator to scan QR!</td></tr>';
+        return;
+      }
+
+      sessionFilesMap = {};
+      tbody.innerHTML = data.orders.map(o => {
+        const files = o.files || [];
+        sessionFilesMap[o.session_id] = files;
+
+        let detailsHtml = '<span class="sub">Waiting for file upload...</span>';
+        if (o.jobs && o.jobs.length) {
+          detailsHtml = o.jobs.map(j =>
+            `<div class="job-item"><a class="file-link" onclick="downloadSingleFile('${j.file_id}','${j.original_name.replace(/'/g, "\\'")}','${o.token_code}')"><strong>${j.original_name}</strong></a> · ${j.color_mode.toUpperCase()} · ${j.copies}x · ${j.duplex ? 'Front & Back' : 'One Side'} · Pages: ${j.selected_pages} → <em>${j.printer_name}</em></div>`
+          ).join('');
+        } else if (files.length) {
+          detailsHtml = files.map(f =>
+            `<div class="job-item"><a class="file-link" onclick="downloadSingleFile('${f.file_id}','${f.original_name.replace(/'/g, "\\'")}','${o.token_code}')">${f.original_name}</a> (${f.page_count} pg) — <em>picking settings...</em></div>`
+          ).join('');
+        }
+
+        const dlBtn = files.length
+          ? `<button class="btn-download" onclick="downloadAllFiles('${o.session_id}','${o.token_code}')">Download (${files.length})</button>`
+          : '';
+
+        let actionHtml = dlBtn || '<span class="sub">—</span>';
+        if (o.status === 'WAITING_APPROVAL') {
+          actionHtml = `
+            ${dlBtn}
+            <button class="btn-approve" onclick="approveOrder('${o.session_id}')">Approve & Print</button>
+            <button class="btn-cancel" onclick="rejectOrder('${o.session_id}')">Cancel</button>
+          `;
+        } else if (o.status === 'COMPLETED' || o.status === 'PRINTING') {
+          actionHtml = `${dlBtn}<button class="btn-reprint" onclick="approveOrder('${o.session_id}')">Reprint</button>`;
+        } else if (o.status === 'RECEIVED_DOCS') {
+          actionHtml = `${dlBtn}<a href="/configure/${o.session_id}" target="_blank" style="color:#38bdf8; font-size:13px; font-weight:700; text-decoration:none;">Help Configure</a>`;
+        }
+
+        const amtText = o.total_amount > 0 ? `₹${o.total_amount}` : '—';
+        return `
+          <tr>
+            <td class="token-cell">#${o.token_code}</td>
+            <td>${o.customer_phone}</td>
+            <td><strong>${o.customer_name || 'Walk-in'}</strong></td>
+            <td>${detailsHtml}</td>
+            <td class="amt-cell">${amtText}</td>
+            <td><span class="badge st-${o.status}">${STATUS_LABELS[o.status] || o.status}</span></td>
+            <td style="white-space:nowrap;">${actionHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function togglePrinter(name, enabled) {
+      await fetch(`/api/shops/${shopId}/toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ printer_name: name, owner_enabled: enabled })
+      });
+      loadDashboard();
+    }
+
+    async function toggleDuplex(val) {
+      await fetch(`/api/shops/${shopId}/toggle`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allow_duplex: val })
+      });
+      loadDashboard();
+    }
+
+    async function approveOrder(sessionId) {
+      await fetch(`/api/shops/${shopId}/orders/${sessionId}/approve`, { method: 'POST' });
+      loadDashboard();
+    }
+
+    async function rejectOrder(sessionId) {
+      await fetch(`/api/shops/${shopId}/orders/${sessionId}/reject`, { method: 'POST' });
+      loadDashboard();
+    }
+
+    loadDashboard();
+    setInterval(loadDashboard, 2000);
+  </script>
+</body>
+</html>

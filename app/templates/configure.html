@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrintPilot — Easy Print Settings</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f4f6f8; color: #111827; padding: 14px; display: flex; justify-content: center; }
+    .wrap { width: 100%; max-width: 500px; padding-bottom: 92px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .shop-title { font-size: 18px; font-weight: 800; }
+    .lang-group { display: flex; gap: 6px; }
+    .lang-btn { border: 2px solid #cbd5e1; background: #fff; border-radius: 10px; padding: 6px 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .lang-btn.active { border-color: #0d9488; background: #ccfbf1; color: #115e59; }
+    .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .id-banner { background: #eff6ff; border: 2px solid #93c5fd; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .id-btn { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .file-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .file-name { font-size: 17px; font-weight: 800; word-break: break-word; }
+    .page-pill { background: #e2e8f0; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .label { font-size: 15px; font-weight: 700; margin: 12px 0 8px; color: #334155; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .opt-btn { border: 2px solid #cbd5e1; background: #fff; border-radius: 12px; padding: 13px 10px; font-size: 16px; font-weight: 700; cursor: pointer; text-align: center; }
+    .opt-btn.selected { border-color: #059669; background: #d1fae5; color: #065f46; }
+    .opt-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .stepper { display: flex; align-items: center; gap: 14px; }
+    .step-btn { width: 52px; height: 52px; border-radius: 12px; border: 2px solid #cbd5e1; background: #fff; font-size: 26px; font-weight: 800; cursor: pointer; }
+    .step-val { font-size: 24px; font-weight: 800; min-width: 36px; text-align: center; }
+    details.more-box { margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+    details.more-box summary { font-size: 15px; font-weight: 700; color: #0f766e; cursor: pointer; list-style: none; }
+    .preview-frame-wrap { margin-top: 10px; background: #e2e8f0; border-radius: 12px; padding: 10px; text-align: center; }
+    .preview-sheet { width: 100%; height: 240px; border: none; border-radius: 8px; background: #fff; transition: transform 0.2s ease, filter 0.2s ease; }
+    .preview-sheet.bw-filter { filter: grayscale(100%); }
+    .rotate-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+    .rot-btn { border: 2px solid #0f766e; background: #fff; color: #0f766e; border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 800; cursor: pointer; }
+    .page-tiles { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tile { width: 44px; height: 44px; border-radius: 10px; border: 2px solid #cbd5e1; background: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+    .tile.on { border-color: #059669; background: #059669; color: #fff; }
+    .range-input { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #cbd5e1; border-radius: 10px; margin-top: 8px; }
+    .lock-box { background: #fef3c7; border: 2px solid #f59e0b; border-radius: 12px; padding: 12px; margin-top: 8px; }
+    .lock-row { display: flex; gap: 8px; margin-top: 8px; }
+    .lock-row input { flex: 1; padding: 10px; border: 2px solid #d97706; border-radius: 10px; font-size: 16px; }
+    .lock-row button { background: #d97706; color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 800; font-size: 15px; cursor: pointer; }
+    .sticky-footer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 12px 16px; border-top: 1px solid #e2e8f0; display: flex; justify-content: center; }
+    .submit-btn { width: 100%; max-width: 500px; background: #059669; color: #fff; border: none; border-radius: 14px; padding: 16px; font-size: 19px; font-weight: 800; cursor: pointer; }
+    .status-banner { text-align: center; padding: 24px 16px; }
+    .token-big { font-size: 52px; font-weight: 900; color: #059669; margin: 10px 0; }
+    .status-pill { display: inline-block; padding: 8px 18px; border-radius: 999px; font-size: 16px; font-weight: 800; background: #fef3c7; color: #92400e; }
+    .status-pill.done { background: #d1fae5; color: #065f46; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="shop-title" id="shop-name">Loading...</div>
+      <div class="lang-group">
+        <button class="lang-btn active" onclick="setLang('en', this)">EN</button>
+        <button class="lang-btn" onclick="setLang('mr', this)">मराठी</button>
+        <button class="lang-btn" onclick="setLang('hi', this)">हिंदी</button>
+      </div>
+    </div>
+
+    <div id="id-card-banner" class="id-banner" style="display:none;">
+      <div>
+        <div style="font-weight:800; font-size:15px;">ID Card Mode (Save ₹2)</div>
+        <div style="font-size:13px; color:#1e40af;">Combine your 2 single-page photos onto 1 A4 sheet</div>
+      </div>
+      <button class="id-btn" onclick="combineFirstTwo()">Combine 2-in-1</button>
+    </div>
+
+    <div id="status-view" class="card status-banner" style="display:none;">
+      <div style="font-size:18px; font-weight:700;">Your Print Token</div>
+      <div class="token-big" id="token-val">#A01</div>
+      <div id="status-pill" class="status-pill">Waiting Approval at Counter</div>
+      <p id="status-desc" style="font-size:16px; color:#475569; margin-top:14px;"></p>
+    </div>
+
+    <div id="files-container"></div>
+  </div>
+
+  <div class="sticky-footer" id="footer-bar">
+    <button class="submit-btn" id="btn-submit" onclick="submitOrder()">Send to Counter — ₹0</button>
+  </div>
+
+  <script>
+    const sessionId = window.location.pathname.split('/').pop();
+    const I18N = {
+      en: {
+        colorLbl: 'Print Type', bw: 'Black & White', color: 'Color',
+        copiesLbl: 'Number of Copies', sidesLbl: 'Print Sides',
+        oneSide: 'One Side Only', duplex: 'Front & Back',
+        moreLbl: 'Preview / Rotate / Pick Pages (Optional)',
+        pagesLbl: 'Which Pages?', allPages: 'All Pages', onlyP1: 'Only Page 1', pickPages: 'Pick Pages',
+        submit: 'Send to Counter', pagesUnit: 'pg',
+        waiting: 'Show Token at Counter to Print', printing: 'Printing Now...', completed: 'Completed! Collect Your Prints', cancelled: 'Order Cancelled'
+      },
+      mr: {
+        colorLbl: 'प्रिंट प्रकार', bw: 'ब्लॅक अँड व्हाईट', color: 'कलर (रंगीत)',
+        copiesLbl: 'किती कॉपी?', sidesLbl: 'पानांच्या बाजू',
+        oneSide: 'एका बाजूला', duplex: 'दोन्ही बाजूंना',
+        moreLbl: 'प्रिव्ह्यू / फिरवा / पाने निवडा (ऐच्छिक)',
+        pagesLbl: 'कोणती पाने?', allPages: 'सर्व पाने', onlyP1: 'फक्त पान 1', pickPages: 'पाने निवडा',
+        submit: 'काउंटरवर पाठवा', pagesUnit: 'पाने',
+        waiting: 'प्रिंटसाठी काउंटरवर टोकन दाखवा', printing: 'प्रिंट सुरू आहे...', completed: 'प्रिंट तयार आहे! काउंटरवरून घ्या', cancelled: 'ऑर्डर रद्द झाली'
+      },
+      hi: {
+        colorLbl: 'प्रिंट प्रकार', bw: 'ब्लैक एंड व्हाइट', color: 'कलर (रंगीन)',
+        copiesLbl: 'कितनी कॉपी?', sidesLbl: 'प्रिंट साइड',
+        oneSide: 'एक तरफ', duplex: 'दोनों तरफ',
+        moreLbl: 'प्रीव्यू / घुमाएं / पेज चुनें (वैकल्पिक)',
+        pagesLbl: 'कौन से पेज?', allPages: 'सभी पेज', onlyP1: 'सिर्फ पेज 1', pickPages: 'पेज चुनें',
+        submit: 'काउंटर पर भेजें', pagesUnit: 'पेज',
+        waiting: 'प्रिंट के लिए काउंटर पर टोकन दिखाएं', printing: 'प्रिंट हो रहा है...', completed: 'प्रिंट तैयार है! काउंटर से लें', cancelled: 'ऑर्डर रद्द किया गया'
+      }
+    };
+
+    let lang = 'en';
+    let state = { shop: null, files: [], configs: {} };
+
+    function setLang(l, btn) {
+      lang = l;
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderFiles();
+    }
+
+    async function loadSession() {
+      const res = await fetch(`/api/sessions/${sessionId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      state.shop = data.shop;
+      state.files = data.files;
+      document.getElementById('shop-name').textContent = data.shop.name;
+
+      for (const f of data.files) {
+        if (!state.configs[f.file_id]) {
+          state.configs[f.file_id] = {
+            color_mode: data.shop.bw_available ? 'bw' : 'color',
+            copies: f.copies || 1,
+            duplex: Boolean(f.duplex),
+            rotation_deg: f.rotation_deg || 0,
+            pageMode: 'ALL',
+            rangeText: `1-${Math.max(1, f.page_count)}`,
+            selectedSet: new Set(Array.from({ length: Math.max(1, f.page_count) }, (_, i) => i + 1))
+          };
+        }
+      }
+
+      if (['WAITING_APPROVAL', 'PRINTING', 'COMPLETED', 'CANCELLED'].includes(data.session.status)) {
+        showStatusView(data.session);
+      } else {
+        renderFiles();
+      }
+    }
+
+    function countRangePages(spec, maxPages) {
+      const s = new Set();
+      for (const part of (spec || '').split(',')) {
+        const p = part.trim();
+        if (!p) continue;
+        if (p.includes('-')) {
+          const [a, b] = p.split('-').map(x => parseInt(x.trim(), 10));
+          if (!isNaN(a) && !isNaN(b)) {
+            for (let i = Math.max(1, a); i <= Math.min(maxPages, b); i++) s.add(i);
+          }
+        } else {
+          const n = parseInt(p, 10);
+          if (!isNaN(n) && n >= 1 && n <= maxPages) s.add(n);
+        }
+      }
+      return s.size || maxPages;
+    }
+
+    function getSelectedPagesString(f, cfg) {
+      if (cfg.pageMode === 'ALL') return 'ALL';
+      if (cfg.pageMode === 'P1') return '1';
+      if (f.page_count > 15) return cfg.rangeText.trim() || 'ALL';
+      return Array.from(cfg.selectedSet).sort((a,b) => a - b).join(',');
+    }
+
+    function computeLineCost(f, cfg) {
+      if (f.is_locked) return 0;
+      let pages = f.page_count;
+      if (cfg.pageMode === 'P1') pages = 1;
+      else if (cfg.pageMode === 'PICK') {
+        pages = f.page_count > 15 ? countRangePages(cfg.rangeText, f.page_count) : Math.max(1, cfg.selectedSet.size);
+      }
+      const canDuplex = cfg.color_mode === 'color' ? state.shop.color_duplex_available : state.shop.bw_duplex_available;
+      const effDuplex = cfg.duplex && canDuplex && pages > 1;
+      const rate = cfg.color_mode === 'color'
+        ? (effDuplex ? state.shop.color_duplex_rate : state.shop.color_rate)
+        : (effDuplex ? state.shop.bw_duplex_rate : state.shop.bw_rate);
+      return pages * cfg.copies * rate;
+    }
+
+    function updateTotal() {
+      const t = I18N[lang];
+      let total = 0;
+      let hasLocked = false;
+      for (const f of state.files) {
+        if (f.is_locked) hasLocked = true;
+        total += computeLineCost(f, state.configs[f.file_id]);
+      }
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = hasLocked;
+      btn.textContent = hasLocked ? 'Unlock Password-Protected PDF First' : `${t.submit} — ₹${total.toFixed(0)}`;
+    }
+
+    function renderFiles() {
+      const t = I18N[lang];
+      const singlePagers = state.files.filter(f => !f.is_locked && f.page_count === 1);
+      document.getElementById('id-card-banner').style.display = singlePagers.length === 2 ? 'flex' : 'none';
+
+      const container = document.getElementById('files-container');
+      container.innerHTML = '';
+      for (const f of state.files) {
+        const cfg = state.configs[f.file_id];
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        if (f.is_locked) {
+          card.innerHTML = `
+            <div class="file-head">
+              <div class="file-name">${f.original_name}</div>
+              <div class="page-pill" style="background:#fef3c7; color:#92400e;">Locked PDF</div>
+            </div>
+            <div class="lock-box">
+              <div style="font-weight:700; font-size:14px;">Enter PDF Password to Print</div>
+              <div style="font-size:12px; color:#78350f; margin-top:3px;">e-Aadhaar hint: first 4 letters of name in CAPS + birth year (e.g. RAME1965)</div>
+              <div class="lock-row">
+                <input id="pw-${f.file_id}" type="password" placeholder="PDF Password">
+                <button onclick="unlockPdf('${f.file_id}')">Unlock</button>
+              </div>
+            </div>
+          `;
+          container.appendChild(card);
+          continue;
+        }
+
+        const canDuplex = (cfg.color_mode === 'color' ? state.shop.color_duplex_available : state.shop.bw_duplex_available) && f.page_count > 1;
+        if (!canDuplex) cfg.duplex = false;
+
+        const pagePickerHtml = f.page_count > 1 ? `
+          <div class="label">${t.pagesLbl}</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <button class="opt-btn ${cfg.pageMode === 'ALL' ? 'selected' : ''}" style="font-size:13px; padding:10px 6px;" onclick="setPageMode('${f.file_id}', 'ALL')">${t.allPages} (${f.page_count})</button>
+            <button class="opt-btn ${cfg.pageMode === 'P1' ? 'selected' : ''}" style="font-size:13px; padding:10px 6px;" onclick="setPageMode('${f.file_id}', 'P1')">${t.onlyP1}</button>
+            <button class="opt-btn ${cfg.pageMode === 'PICK' ? 'selected' : ''}" style="font-size:13px; padding:10px 6px;" onclick="setPageMode('${f.file_id}', 'PICK')">${t.pickPages}</button>
+          </div>
+          ${cfg.pageMode === 'PICK' ? (
+            f.page_count <= 15
+              ? `<div class="page-tiles">${Array.from({ length: f.page_count }, (_, i) => i + 1).map(p => `<button class="tile ${cfg.selectedSet.has(p) ? 'on' : ''}" onclick="togglePage('${f.file_id}', ${p})">${p}</button>`).join('')}</div>`
+              : `<input class="range-input" value="${cfg.rangeText}" placeholder="e.g. 1-5, 8, 12-15" oninput="setRangeText('${f.file_id}', this.value)">`
+          ) : ''}
+        ` : '';
+
+        card.innerHTML = `
+          <div class="file-head">
+            <div class="file-name">${f.original_name}</div>
+            <div class="page-pill">${f.page_count} ${t.pagesUnit}</div>
+          </div>
+          <div class="label">${t.colorLbl}</div>
+          <div class="grid-2">
+            <button class="opt-btn ${cfg.color_mode === 'bw' ? 'selected' : ''}" ${state.shop.bw_available ? '' : 'disabled'} onclick="setColor('${f.file_id}','bw')">${t.bw}<br><small>₹${state.shop.bw_rate}/${t.pagesUnit}</small></button>
+            <button class="opt-btn ${cfg.color_mode === 'color' ? 'selected' : ''}" ${state.shop.color_available ? '' : 'disabled'} onclick="setColor('${f.file_id}','color')">${t.color}<br><small>₹${state.shop.color_rate}/${t.pagesUnit}</small></button>
+          </div>
+          <div class="label">${t.copiesLbl}</div>
+          <div class="stepper">
+            <button class="step-btn" onclick="adjCopies('${f.file_id}', -1)">−</button>
+            <div class="step-val">${cfg.copies}</div>
+            <button class="step-btn" onclick="adjCopies('${f.file_id}', 1)">+</button>
+          </div>
+          ${f.page_count > 1 ? `
+            <div class="label">${t.sidesLbl}</div>
+            <div class="grid-2">
+              <button class="opt-btn ${!cfg.duplex ? 'selected' : ''}" onclick="setDuplex('${f.file_id}', false)">${t.oneSide}</button>
+              <button class="opt-btn ${cfg.duplex ? 'selected' : ''}" ${canDuplex ? '' : 'disabled'} onclick="setDuplex('${f.file_id}', true)">${t.duplex}</button>
+            </div>
+          ` : ''}
+          <details class="more-box">
+            <summary>▾ ${t.moreLbl}</summary>
+            <div class="preview-frame-wrap">
+              <iframe class="preview-sheet ${cfg.color_mode === 'bw' ? 'bw-filter' : ''}" style="transform: rotate(${cfg.rotation_deg}deg);" src="/api/sessions/${sessionId}/files/${f.file_id}/preview#toolbar=0&navpanes=0"></iframe>
+              <div class="rotate-row">
+                <span style="font-size:13px; color:#475569;">Rotation: <strong>${cfg.rotation_deg}°</strong></span>
+                <button class="rot-btn" onclick="rotateFile('${f.file_id}')">↻ Rotate 90°</button>
+              </div>
+            </div>
+            ${pagePickerHtml}
+          </details>
+        `;
+        container.appendChild(card);
+      }
+      updateTotal();
+    }
+
+    function setColor(fid, mode) { state.configs[fid].color_mode = mode; renderFiles(); }
+    function adjCopies(fid, d) { state.configs[fid].copies = Math.max(1, Math.min(50, state.configs[fid].copies + d)); renderFiles(); }
+    function setDuplex(fid, val) { state.configs[fid].duplex = val; renderFiles(); }
+    function rotateFile(fid) { state.configs[fid].rotation_deg = (state.configs[fid].rotation_deg + 90) % 360; renderFiles(); }
+    function setPageMode(fid, mode) { state.configs[fid].pageMode = mode; renderFiles(); }
+    function setRangeText(fid, val) { state.configs[fid].rangeText = val; updateTotal(); }
+    function togglePage(fid, p) {
+      const s = state.configs[fid].selectedSet;
+      if (s.has(p) && s.size > 1) s.delete(p); else s.add(p);
+      renderFiles();
+    }
+
+    async function unlockPdf(fid) {
+      const pw = document.getElementById(`pw-${fid}`).value;
+      const res = await fetch(`/api/sessions/${sessionId}/files/${fid}/unlock`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw })
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.detail || 'Wrong password'); return; }
+      delete state.configs[fid];
+      loadSession();
+    }
+
+    async function combineFirstTwo() {
+      const singlePagers = state.files.filter(f => !f.is_locked && f.page_count === 1);
+      if (singlePagers.length !== 2) return;
+      const res = await fetch(`/api/sessions/${sessionId}/combine-id-card`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file_id_1: singlePagers[0].file_id, file_id_2: singlePagers[1].file_id })
+      });
+      if (res.ok) {
+        state.configs = {};
+        loadSession();
+      }
+    }
+
+    async function submitOrder() {
+      const items = state.files.map(f => {
+        const cfg = state.configs[f.file_id];
+        return {
+          file_id: f.file_id,
+          color_mode: cfg.color_mode,
+          copies: cfg.copies,
+          duplex: cfg.duplex,
+          rotation_deg: cfg.rotation_deg,
+          selected_pages: getSelectedPagesString(f, cfg)
+        };
+      });
+      const res = await fetch(`/api/sessions/${sessionId}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items })
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.detail || 'Error'); return; }
+      showStatusView({ token_code: data.token_code, total_amount: data.total_amount, status: data.status });
+    }
+
+    function showStatusView(sess) {
+      const t = I18N[lang];
+      document.getElementById('id-card-banner').style.display = 'none';
+      document.getElementById('files-container').style.display = 'none';
+      document.getElementById('footer-bar').style.display = 'none';
+      document.getElementById('status-view').style.display = 'block';
+      document.getElementById('token-val').textContent = '#' + sess.token_code;
+      const pill = document.getElementById('status-pill');
+      const desc = document.getElementById('status-desc');
+      if (sess.status === 'COMPLETED') {
+        pill.textContent = t.completed;
+        pill.className = 'status-pill done';
+        desc.textContent = `Total Bill: ₹${sess.total_amount} — Your prints are ready at the counter.`;
+      } else if (sess.status === 'PRINTING') {
+        pill.textContent = t.printing;
+        pill.className = 'status-pill';
+        desc.textContent = `Total Bill: ₹${sess.total_amount} — Printer is running right now...`;
+      } else if (sess.status === 'CANCELLED') {
+        pill.textContent = t.cancelled;
+        pill.className = 'status-pill';
+        desc.textContent = 'This order was cancelled at the counter.';
+      } else {
+        pill.textContent = t.waiting;
+        pill.className = 'status-pill';
+        desc.textContent = `Total Bill: ₹${sess.total_amount} — Pay at counter & shopkeeper will click Approve & Print.`;
+      }
+    }
+
+    loadSession();
+    setInterval(async () => {
+      if (document.getElementById('status-view').style.display === 'block') {
+        const res = await fetch(`/api/sessions/${sessionId}`);
+        if (res.ok) {
+          const d = await res.json();
+          showStatusView(d.session);
+        }
+      }
+    }, 2500);
+  </script>
+</body>
+</html>

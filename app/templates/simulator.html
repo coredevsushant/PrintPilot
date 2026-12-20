@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrintPilot — WhatsApp Bot Demo Simulator</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #ece5dd; color: #111b21; display: flex; justify-content: center; min-height: 100vh; padding: 16px; }
+    .phone { width: 100%; max-width: 440px; background: #efeae2; border-radius: 18px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.16); display: flex; flex-direction: column; height: 92vh; max-height: 800px; }
+    .wa-header { background: #075e54; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .wa-title { font-weight: 700; font-size: 16px; }
+    .wa-sub { font-size: 12px; opacity: 0.85; }
+    .nav-link { color: #d9fdd3; font-size: 12px; text-decoration: none; font-weight: 600; border: 1px solid rgba(255,255,255,0.35); padding: 5px 10px; border-radius: 8px; }
+    .sim-bar { background: #f8fafc; padding: 8px 12px; border-bottom: 1px solid #cbd5e1; display: flex; gap: 6px; }
+    .sim-bar input { flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; }
+    .chat-box { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 86%; padding: 10px 13px; border-radius: 12px; font-size: 14px; line-height: 1.45; white-space: pre-line; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .msg-bot { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
+    .msg-warn { align-self: flex-start; background: #fef3c7; color: #78350f; border: 1px solid #f59e0b; }
+    .msg-user { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; }
+    .msg-tag { font-size: 11px; font-weight: 700; color: #075e54; margin-bottom: 4px; display: block; }
+    .cta-btn { display: inline-block; margin-top: 8px; background: #128c7e; color: #fff; text-decoration: none; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; text-align: center; width: 100%; }
+    .controls { background: #f0f2f5; padding: 12px; border-top: 1px solid #d9dce0; display: flex; flex-direction: column; gap: 8px; }
+    .btn { border: none; border-radius: 10px; padding: 12px; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%; }
+    .btn-primary { background: #008069; color: #fff; }
+    .btn-secondary { background: #fff; color: #111b21; border: 1px solid #cbd5e1; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .upload-row { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="wa-header">
+      <div>
+        <div class="wa-title">PrintPilot Bot (Demo)</div>
+        <div class="wa-sub" id="msg-counter">Outbound WhatsApp msgs: 0 / 2</div>
+      </div>
+      <a class="nav-link" href="/shop/SHOP_01" target="_blank">Shop PC Table</a>
+    </div>
+    <div class="sim-bar">
+      <input id="in-name" type="text" value="Ramesh Patil" placeholder="Customer Name">
+      <input id="in-phone" type="text" value="9876543210" placeholder="Phone">
+    </div>
+    <div class="chat-box" id="chat-box">
+      <div class="msg msg-bot">Supports <strong>PDF, Photos, Word, PPT, Excel</strong> (even password-protected PDFs). Try uploading an unsupported file like .zip or .mp4 to test polite rejection!</div>
+    </div>
+    <div class="controls">
+      <button id="btn-start" class="btn btn-primary" onclick="startFlow()">1. Scan Shop QR (/start SHOP_01)</button>
+      <div class="upload-row">
+        <input id="file-input" type="file" multiple style="display:none" onchange="handleFiles(this.files)">
+        <button id="btn-upload" class="btn btn-secondary" disabled onclick="document.getElementById('file-input').click()">2. Forward Files</button>
+        <button id="btn-done" class="btn btn-primary" disabled onclick="triggerConfigureLink()" style="width: 44%;">Done Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sessionId = null;
+    let debounceTimer = null;
+    let configLinkSent = false;
+
+    function addMsg(text, who, tag, ctaUrl) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = 'msg ' + (who === 'user' ? 'msg-user' : (who === 'warn' ? 'msg-warn' : 'msg-bot'));
+      if (tag) {
+        const span = document.createElement('span');
+        span.className = 'msg-tag';
+        span.textContent = tag;
+        div.appendChild(span);
+      }
+      div.appendChild(document.createTextNode(text));
+      if (ctaUrl) {
+        const a = document.createElement('a');
+        a.className = 'cta-btn';
+        a.href = ctaUrl;
+        a.target = '_blank';
+        a.textContent = 'Open Print Settings & Preview';
+        div.appendChild(a);
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function startFlow() {
+      sessionId = null;
+      configLinkSent = false;
+      clearTimeout(debounceTimer);
+      const name = document.getElementById('in-name').value.trim() || 'Walk-in';
+      const phone = document.getElementById('in-phone').value.trim() || '9876543210';
+      addMsg('/start SHOP_01', 'user');
+      const res = await fetch('/api/sessions/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shop_id: 'SHOP_01', customer_phone: phone, customer_name: name })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        addMsg(data.bot_message_1, 'bot', 'Bot Msg #1');
+        return;
+      }
+      sessionId = data.session_id;
+      document.getElementById('msg-counter').textContent = `Outbound WhatsApp msgs: ${data.outbound_msg_count} / 2`;
+      addMsg(data.bot_message_1, 'bot', 'Bot Outbound Msg #1');
+      document.getElementById('btn-upload').disabled = false;
+    }
+
+    async function handleFiles(fileList) {
+      if (!sessionId || !fileList.length) return;
+      const fd = new FormData();
+      const names = [];
+      for (const f of fileList) {
+        fd.append('files', f);
+        names.push(f.name);
+      }
+      addMsg(`Sent ${names.length} file(s): ${names.join(', ')}`, 'user');
+      const res = await fetch(`/api/sessions/${sessionId}/files`, { method: 'POST', body: fd });
+      const data = await res.json();
+      document.getElementById('file-input').value = '';
+
+      if (data.skipped && data.skipped.length) {
+        const lines = data.skipped.map(s => `Skipped "${s.file_name}": ${s.reason}`).join('\n');
+        addMsg(lines, 'warn', 'Unsupported File Notice');
+      }
+
+      if (!data.total_files) return;
+      document.getElementById('btn-done').disabled = false;
+
+      if (!configLinkSent) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => triggerConfigureLink(), 4000);
+      } else {
+        addMsg('(Extra file added silently to your open Print Settings link — 0 extra WhatsApp messages!)', 'bot');
+      }
+    }
+
+    async function triggerConfigureLink() {
+      if (!sessionId || configLinkSent) return;
+      clearTimeout(debounceTimer);
+      configLinkSent = true;
+      document.getElementById('btn-done').disabled = true;
+      const res = await fetch(`/api/sessions/${sessionId}/ready-to-configure`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        configLinkSent = false;
+        return;
+      }
+      document.getElementById('msg-counter').textContent = `Outbound WhatsApp msgs: ${data.outbound_msg_count} / 2`;
+      addMsg(`Received ${data.file_count} file(s)! Tap below to preview, rotate, or pick copies.`, 'bot', 'Bot Outbound Msg #2', data.configure_url);
+    }
+  </script>
+</body>
+</html>

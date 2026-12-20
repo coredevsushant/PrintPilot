@@ -1,0 +1,23 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.db
+.env
+
+# Runtime data
+storage/
+mock_printer_output/
+
+# .NET 8 build outputs
+agent_dotnet/bin/
+agent_dotnet/obj/
+agent_dotnet/dist/
+agent_dotnet/config.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
